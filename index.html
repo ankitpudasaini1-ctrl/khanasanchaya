@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KhanaSanchaya — Share Surplus Food Nearby</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --bg: #fffaf5;
+      --surface: #ffffff;
+      --ink: #18141a;
+      --muted: #6c646f;
+      --line: #efe6dc;
+      --primary: #ff5a36;
+      --primary-deep: #e03e1a;
+      --primary-glow: rgba(255, 90, 54, 0.28);
+      --fresh: #10b981;
+      --fresh-soft: #e6faf3;
+      --gold: #f59e0b;
+      --gold-soft: #fff6e0;
+      --urgent: #ef4444;
+      --urgent-soft: #feeaea;
+      --night: #17121e;
+      --radius: 20px;
+      --shadow-sm: 0 6px 20px rgba(24, 20, 26, 0.06);
+      --shadow-lg: 0 22px 54px rgba(24, 20, 26, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(circle at 8% 0%, rgba(255, 90, 54, 0.12), transparent 34%),
+        radial-gradient(circle at 92% 6%, rgba(16, 185, 129, 0.11), transparent 32%),
+        var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .logo-word {
+      font-family: "Sora", "Plus Jakarta Sans", sans-serif;
+      letter-spacing: -0.025em;
+    }
+
+    /* ============ Animations ============ */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(-1deg); }
+      50% { transform: translateY(-8px) rotate(1deg); }
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
+      70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    @keyframes modalPop {
+      from { opacity: 0; transform: translateY(16px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes sheen {
+      0% { transform: translateX(-120%) skewX(-18deg); }
+      100% { transform: translateX(220%) skewX(-18deg); }
+    }
+
+    /* ============ Buttons ============ */
+    .btn {
+      position: relative;
+      overflow: hidden;
+      border: none;
+      border-radius: 14px;
+      padding: 11px 18px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: transform 0.16s cubic-bezier(.22,1,.36,1), box-shadow 0.2s ease, background 0.2s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.48; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #ff6b45 0%, #ff4726 100%);
+      color: #fff;
+      box-shadow: 0 10px 24px var(--primary-glow);
+    }
+    .btn-primary::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 45%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.28), transparent);
+      transform: translateX(-120%) skewX(-18deg);
+    }
+    .btn-primary:hover::after { animation: sheen 0.7s ease forwards; }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 28px rgba(255, 90, 54, 0.36); }
+
+    .btn-dark {
+      background: var(--night);
+      color: #fff;
+    }
+    .btn-dark:hover { transform: translateY(-1px); background: #261e30; }
+
+    .btn-outline {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1.5px solid var(--line);
+    }
+    .btn-outline:hover { border-color: #d7c7b7; background: #fffdfb; }
+
+    .btn-sm { padding: 7px 11px; font-size: 0.78rem; border-radius: 10px; }
+
+    /* ============ AUTH PAGE (Login / Register) ============ */
+    #authScreen {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      align-items: stretch;
+    }
+
+    .auth-visual {
+      background:
+        radial-gradient(circle at 20% 25%, rgba(255, 90, 54, 0.38), transparent 46%),
+        radial-gradient(circle at 80% 75%, rgba(16, 185, 129, 0.28), transparent 45%),
+        linear-gradient(155deg, #16111d 0%, #24192e 55%, #17211d 100%);
+      color: #fff;
+      padding: 48px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .auth-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      z-index: 2;
+    }
+
+    .brand-mark {
+      width: 46px;
+      height: 46px;
+      border-radius: 15px;
+      background: linear-gradient(135deg, #ff7048, #ff4524);
+      display: grid;
+      place-items: center;
+      font-size: 23px;
+      box-shadow: 0 12px 26px rgba(255, 90, 54, 0.38);
+    }
+
+    .logo-word { font-size: 1.45rem; font-weight: 800; }
+
+    .auth-hero {
+      max-width: 470px;
+      z-index: 2;
+      animation: fadeUp 0.65s ease both;
+    }
+    .auth-hero h1 {
+      font-size: clamp(2.1rem, 3.8vw, 3.1rem);
+      line-height: 1.08;
+      margin-bottom: 16px;
+    }
+    .auth-hero h1 span {
+      background: linear-gradient(90deg, #ff8f6b, #ffd166);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .auth-hero p {
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 1.02rem;
+      line-height: 1.6;
+    }
+
+    .floating-cards {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      z-index: 2;
+    }
+    .float-pill {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(12px);
+      padding: 10px 15px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      animation: floatSlow 4.5s ease-in-out infinite;
+    }
+    .float-pill:nth-child(2) { animation-delay: 0.8s; }
+    .float-pill:nth-child(3) { animation-delay: 1.6s; }
+
+    .auth-panel {
+      display: grid;
+      place-items: center;
+      padding: 36px 24px;
+      background: var(--bg);
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 430px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 26px;
+      padding: 32px;
+      box-shadow: var(--shadow-lg);
+      animation: modalPop 0.45s cubic-bezier(.22,1,.36,1) both;
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #f5eee6;
+      padding: 5px;
+      border-radius: 14px;
+      margin-bottom: 22px;
+    }
+    .auth-tab {
+      border: none;
+      background: transparent;
+      padding: 10px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .auth-tab.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 4px 12px rgba(24, 20, 26, 0.08);
+    }
+
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #3f3842;
+    }
+
+    input[type="text"], input[type="email"], input[type="password"], input[type="number"], select, textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 13px;
+      border: 1.5px solid var(--line);
+      font-family: inherit;
+      font-size: 0.92rem;
+      color: var(--ink);
+      background: #fffdfb;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(255, 90, 54, 0.14);
+      background: #fff;
+    }
+
+    .role-picker {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .role-option {
+      border: 1.5px solid var(--line);
+      border-radius: 13px;
+      padding: 11px;
+      cursor: pointer;
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.85rem;
+      transition: all 0.18s ease;
+      background: #fffdfb;
+    }
+    .role-option.active {
+      border-color: var(--primary);
+      background: rgba(255, 90, 54, 0.08);
+      color: var(--primary-deep);
+    }
+
+    .auth-error {
+      display: none;
+      background: var(--urgent-soft);
+      color: #b91c1c;
+      padding: 10px 13px;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+    .auth-success {
+      display: none;
+      background: var(--fresh-soft);
+      color: #047857;
+      padding: 10px 13px;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    /* ============ MAIN APP ============ */
+    #appScreen { display: none; min-height: 100vh; }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 600;
+      background: rgba(255, 250, 245, 0.82);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(239, 230, 220, 0.9);
+      padding: 14px 20px;
+    }
+
+    .nav-wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .user-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px 6px 6px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+    .avatar-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 26px 20px 60px;
+    }
+
+    /* Compact Hero Banner */
+    .hero-strip {
+      background: linear-gradient(135deg, #181220 0%, #2a1d35 60%, #16241f 100%);
+      color: #fff;
+      border-radius: 26px;
+      padding: 28px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow-lg);
+      position: relative;
+      overflow: hidden;
+      animation: fadeUp 0.5s ease both;
+    }
+    .hero-strip::before {
+      content: "";
+      position: absolute;
+      width: 260px;
+      height: 260px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,90,54,0.34), transparent 70%);
+      right: -50px;
+      top: -90px;
+      pointer-events: none;
+    }
+    .hero-strip h2 { font-size: clamp(1.4rem, 2.5vw, 1.9rem); margin-bottom: 6px; }
+    .hero-strip p { color: rgba(255,255,255,0.76); font-size: 0.94rem; }
+
+    /* Toolbar */
+    .toolbar {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chip {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1.5px solid var(--line);
+      background: #fffdfb;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .chip:hover { border-color: #d6c5b3; color: var(--ink); }
+    .chip.active {
+      background: var(--night);
+      color: #fff;
+      border-color: var(--night);
+      transform: translateY(-1px);
+    }
+
+    .search-sort { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .search-input { width: 220px !important; padding: 9px 13px !important; }
+    .sort-select { width: auto !important; padding: 9px 13px !important; }
+
+    /* Interactive Map Section */
+    .map-shell {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 14px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow-sm);
+      animation: fadeUp 0.35s ease both;
+    }
+    .map-shell.open { display: block; }
+    .map-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding: 0 4px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    #mainMap {
+      height: 440px;
+      width: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #f0ebe3;
+    }
+
+    /* Custom Leaflet Pin Markers */
+    .ks-pin {
+      width: 30px;
+      height: 30px;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      display: grid;
+      place-items: center;
+      border: 2.5px solid #fff;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+    }
+    .ks-pin span {
+      transform: rotate(45deg);
+      font-size: 13px;
+    }
+    .ks-pin.standard { background: var(--primary); }
+    .ks-pin.free { background: var(--fresh); }
+    .ks-pin.urgent { background: var(--urgent); animation: pulseRing 1.6s infinite; }
+
+    /* Listings Grid */
+    .feed-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(318px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.24s cubic-bezier(.22,1,.36,1), box-shadow 0.24s ease, border-color 0.2s ease;
+      animation: fadeUp 0.45s cubic-bezier(.22,1,.36,1) both;
+    }
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: var(--shadow-lg);
+      border-color: #e4d4c3;
+    }
+    .card.urgent {
+      border-color: #fda4af;
+      background: linear-gradient(180deg, #fff5f5 0%, #ffffff 36%);
+    }
+    .card.picked-up { opacity: 0.62; }
+
+    .badge-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .badge-free { background: var(--fresh-soft); color: #047857; }
+    .badge-veg { background: #e0f2fe; color: #0369a1; }
+    .badge-urgent {
+      background: var(--urgent-soft);
+      color: #b91c1c;
+      animation: pulseRing 1.8s infinite;
+    }
+    .badge-status-available { background: #f3f0ff; color: #5b21b6; }
+    .badge-status-claimed { background: var(--gold-soft); color: #b45309; }
+    .badge-status-picked_up { background: #eef1f4; color: #475569; }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .food-title { font-size: 1.08rem; font-weight: 700; line-height: 1.28; }
+    .vendor-name { font-size: 0.84rem; color: var(--muted); font-weight: 600; margin-top: 2px; }
+    .food-desc { font-size: 0.88rem; color: #4d4550; line-height: 1.5; }
+
+    .price-box { text-align: right; flex-shrink: 0; }
+    .price-now { font-size: 1.18rem; font-weight: 800; color: var(--primary); font-family: "Sora", sans-serif; }
+    .price-now.free { color: var(--fresh); }
+    .price-old { font-size: 0.78rem; color: #9c92a0; text-decoration: line-through; }
+
+    .meta-box {
+      display: grid;
+      gap: 5px;
+      font-size: 0.83rem;
+      color: #514954;
+      background: #fbf7f2;
+      border: 1px solid #f2e8dc;
+      padding: 11px 13px;
+      border-radius: 14px;
+    }
+
+    .card-actions {
+      margin-top: auto;
+      display: grid;
+      gap: 10px;
+    }
+
+    .vendor-status-row {
+      display: flex;
+      gap: 6px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--line);
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    /* Skeleton Shimmer Loader */
+    .skeleton {
+      height: 250px;
+      border-radius: 22px;
+      background: linear-gradient(90deg, #f3ece4 25%, #fff9f2 50%, #f3ece4 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.3s infinite linear;
+      border: 1px solid var(--line);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 15, 25, 0.56);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 24px;
+      width: 100%;
+      max-width: 560px;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 24px;
+      box-shadow: 0 28px 68px rgba(0, 0, 0, 0.28);
+      animation: modalPop 0.28s cubic-bezier(.22,1,.36,1) both;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: #f5eee6;
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    #pickerMap {
+      height: 200px;
+      border-radius: 14px;
+      border: 1.5px solid var(--line);
+      margin-top: 6px;
+      overflow: hidden;
+    }
+
+    .ai-box {
+      display: flex;
+      gap: 8px;
+      background: #fff4ec;
+      padding: 10px;
+      border-radius: 14px;
+      border: 1px solid #ffd9c4;
+      margin-bottom: 14px;
+    }
+
+    .pickup-box {
+      text-align: center;
+      padding: 22px;
+      border-radius: 18px;
+      background: var(--fresh-soft);
+      border: 2px dashed var(--fresh);
+      margin: 14px 0;
+    }
+    .pickup-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: #047857;
+    }
+    .qr-grid {
+      display: grid;
+      grid-template-columns: repeat(9, 10px);
+      gap: 2px;
+      width: fit-content;
+      margin: 12px auto 0;
+      background: #fff;
+      padding: 8px;
+      border-radius: 10px;
+    }
+    .qr-cell { width: 10px; height: 10px; background: #fff; }
+    .qr-cell.on { background: var(--night); }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--night);
+      color: #fff;
+      padding: 13px 18px;
+      border-radius: 14px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      box-shadow: var(--shadow-lg);
+      z-index: 1500;
+      display: none;
+      animation: fadeUp 0.25s ease both;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 56px 24px;
+      background: var(--surface);
+      border-radius: 22px;
+      border: 1.5px dashed var(--line);
+      color: var(--muted);
+    }
+
+    @media (max-width: 860px) {
+      #authScreen { grid-template-columns: 1fr; }
+      .auth-visual { display: none; }
+      .form-row { grid-template-columns: 1fr; }
+      .search-input { width: 100% !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== LOGIN & SIGNUP SCREEN ==================== -->
+  <section id="authScreen">
+    <div class="auth-visual">
+      <div class="auth-brand">
+        <div class="brand-mark">🍱</div>
+        <div class="logo-word">KhanaSanchaya</div>
+      </div>
+
+      <div class="auth-hero">
+        <h1>Fresh surplus food, <span>found before closing.</span></h1>
+        <p>Connect directly with local bakeries, cafes, and canteens to reserve warm unsold meals in seconds—powered by real-time availability and live pickup maps.</p>
+      </div>
+
+      <div class="floating-cards">
+        <div class="float-pill">📍 Live Pickup Map</div>
+        <div class="float-pill">⚡ One-Tap Claim</div>
+        <div class="float-pill">🔐 Verified Pickup Codes</div>
+      </div>
+    </div>
+
+    <div class="auth-panel">
+      <div class="auth-card">
+        <div style="margin-bottom:18px;">
+          <h2 id="authHeading">Welcome back</h2>
+          <p id="authSubtext" style="color:var(--muted); font-size:0.9rem; margin-top:4px;">Log in to claim or post surplus meals near you.</p>
+        </div>
+
+        <div class="auth-tabs">
+          <button type="button" class="auth-tab active" data-auth-mode="login">Log In</button>
+          <button type="button" class="auth-tab" data-auth-mode="signup">Create Account</button>
+        </div>
+
+        <div id="authError" class="auth-error"></div>
+        <div id="authSuccess" class="auth-success"></div>
+
+        <form id="authForm">
+          <div id="signupOnlyFields" style="display:none;">
+            <div class="field">
+              <label for="authName">Full Name</label>
+              <input id="authName" type="text" placeholder="Aarav Shrestha" />
+            </div>
+            <div class="field">
+              <label>I am joining as</label>
+              <div class="role-picker">
+                <button type="button" class="role-option active" data-role="community">🙋 Community</button>
+                <button type="button" class="role-option" data-role="vendor">🏪 Food Vendor</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="authEmail">Email Address</label>
+            <input id="authEmail" type="email" required placeholder="you@example.com" />
+          </div>
+          <div class="field">
+            <label for="authPassword">Password</label>
+            <input id="authPassword" type="password" required minlength="6" placeholder="At least 6 characters" />
+          </div>
+
+          <button id="authSubmitBtn" type="submit" class="btn btn-primary" style="width:100%; padding:13px; margin-top:6px;">Log In</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MAIN APP SCREEN ==================== -->
+  <div id="appScreen">
+    <header>
+      <div class="nav-wrap">
+        <div class="nav-brand">
+          <div class="brand-mark" style="width:40px; height:40px; font-size:20px;">🍱</div>
+          <div>
+            <div class="logo-word" style="font-size:1.18rem;">KhanaSanchaya</div>
+          </div>
+        </div>
+
+        <div class="nav-actions">
+          <button id="toggleMapBtn" class="btn btn-outline">🗺️ Live Map</button>
+          <button id="openPostBtn" class="btn btn-primary">+ Post Food</button>
+          <div class="user-pill">
+            <div id="userAvatar" class="avatar-dot">U</div>
+            <span id="userDisplayName">User</span>
+          </div>
+          <button id="logoutBtn" class="btn btn-outline btn-sm">Sign Out</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="hero-strip">
+        <div>
+          <h2>Discover surplus food nearby</h2>
+          <p>Reserve fresh meals from local kitchens before their pickup window closes.</p>
+        </div>
+        <button id="heroMapBtn" class="btn btn-outline" style="background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.24);">
+          Explore on Map →
+        </button>
+      </section>
+
+      <!-- Filter & Search Toolbar -->
+      <section class="toolbar">
+        <div class="filters">
+          <button class="chip active" data-filter="all">All Meals</button>
+          <button class="chip" data-filter="free">Free</button>
+          <button class="chip" data-filter="veg">Vegetarian</button>
+          <button class="chip" data-filter="budget">Under Rs. 150</button>
+        </div>
+        <div class="search-sort">
+          <input id="searchInput" class="search-input" type="text" placeholder="Search food, vendor, area..." />
+          <select id="sortSelect" class="sort-select" aria-label="Sort listings">
+            <option value="expiry">Soonest Expiry</option>
+            <option value="price">Lowest Price</option>
+            <option value="qty">Most Portions</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Interactive Live Map -->
+      <section id="mapShell" class="map-shell">
+        <div class="map-topbar">
+          <strong style="font-size:0.95rem;">📍 Pickup Locations — Click any pin to claim</strong>
+          <div style="display:flex; gap:8px;">
+            <button id="locateMeBtn" type="button" class="btn btn-outline btn-sm">Use My Location</button>
+            <button id="fitPinsBtn" type="button" class="btn btn-outline btn-sm">Show All Pins</button>
+          </div>
+        </div>
+        <div id="mainMap"></div>
+      </section>
+
+      <!-- Surplus Food Feed -->
+      <section id="feedGrid" class="feed-grid"></section>
+    </main>
+  </div>
+
+  <!-- ==================== POST FOOD MODAL ==================== -->
+  <div id="postModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Post Surplus Meal</h2>
+        <button class="close-btn" data-close="postModal">&times;</button>
+      </div>
+
+      <div class="ai-box">
+        <input id="quickText" type="text" placeholder='Quick fill e.g. "5 veg momos"' />
+        <button id="autoFillBtn" type="button" class="btn btn-dark btn-sm">Auto-Fill</button>
+      </div>
+
+      <form id="postForm">
+        <div class="form-row">
+          <div class="field">
+            <label for="vendorName">Vendor / Kitchen Name *</label>
+            <input id="vendorName" type="text" required placeholder="Corner Bakehouse" />
+          </div>
+          <div class="field">
+            <label for="foodName">Food Item *</label>
+            <input id="foodName" type="text" required placeholder="Veg Momo Boxes" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="foodDesc">Description</label>
+          <textarea id="foodDesc" rows="2" placeholder="Freshly packed and ready for pickup..."></textarea>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="quantity">Quantity *</label>
+            <input id="quantity" type="number" min="1" value="3" required />
+          </div>
+          <div class="field">
+            <label for="expiresIn">Expires In (minutes) *</label>
+            <input id="expiresIn" type="number" min="10" value="45" required />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="originalPrice">Original Price (Rs.)</label>
+            <input id="originalPrice" type="number" min="0" value="200" />
+          </div>
+          <div class="field">
+            <label for="discountedPrice">Discounted Price (0 = Free)</label>
+            <input id="discountedPrice" type="number" min="0" value="0" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="pickupWindow">Pickup Window *</label>
+            <input id="pickupWindow" type="text" required value="7:30 PM - 8:30 PM" />
+          </div>
+          <div class="field">
+            <label for="locationText">Address / Landmark *</label>
+            <input id="locationText" type="text" required placeholder="Main Market Road" />
+          </div>
+        </div>
+
+        <div class="field">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <label style="margin:0;">Pin Exact Pickup Spot on Map *</label>
+            <button id="pickerGpsBtn" type="button" class="btn btn-outline btn-sm">Use GPS</button>
+          </div>
+          <div id="pickerMap"></div>
+          <input id="latInput" type="hidden" value="27.6244" />
+          <input id="lngInput" type="hidden" value="85.5378" />
+          <small id="coordPreview" style="color:var(--muted); font-size:0.78rem;">Click anywhere on the map to move the pin (27.6244, 85.5378)</small>
+        </div>
+
+        <label style="display:flex; align-items:center; gap:8px; margin-bottom:14px; font-weight:700; font-size:0.86rem; cursor:pointer;">
+          <input id="isVeg" type="checkbox" style="width:auto;" checked />
+          Vegetarian
+        </label>
+
+        <button id="publishBtn" type="submit" class="btn btn-primary" style="width:100%; padding:13px;">Publish Listing</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== CLAIM CONFIRMATION MODAL ==================== -->
+  <div id="claimModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Meal Reserved!</h2>
+        <button class="close-btn" data-close="claimModal">&times;</button>
+      </div>
+      <p id="claimDetails" style="color:var(--muted); font-size:0.92rem;"></p>
+      <div class="pickup-box">
+        <div style="font-size:0.74rem; font-weight:800; color:#047857; text-transform:uppercase; letter-spacing:0.06em;">Pickup Verification Code</div>
+        <div id="claimCode" class="pickup-code">KS-000000</div>
+        <div id="qrGrid" class="qr-grid"></div>
+      </div>
+      <button type="button" class="btn btn-primary" style="width:100%;" data-close="claimModal">Done</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // Automatically calls the Node.js backend on the same origin
+    const API_BASE = window.location.origin.startsWith("http")
+      ? `${window.location.origin}/api`
+      : "http://localhost:3000/api";
+
+    const TOKEN_KEY = "ks_auth_token";
+    let authMode = "login";
+    let selectedRole = "community";
+    let currentUser = null;
+    let listings = [];
+    let activeFilter = "all";
+
+    let mainMap = null;
+    let markerLayer = null;
+    let pickerMap = null;
+    let pickerMarker = null;
+
+    // ============ Helpers ============
+    function getToken() { return localStorage.getItem(TOKEN_KEY) || ""; }
+    function setToken(t) { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); }
+
+    async function apiFetch(endpoint, options = {}) {
+      const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+      const token = getToken();
+      if (token) headers.Authorization = `Bearer ${token}`;
+
+      const res = await fetch(`${API_BASE}${endpoint}`, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const err = new Error(data.error || `Request failed (${res.status})`);
+        err.status = res.status;
+        throw err;
+      }
+      return data;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => (el.style.display = "none"), 3000);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add("open");
+      if (id === "postModal") setTimeout(initPickerMap, 120);
+    }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function minutesLeft(iso) {
+      return Math.max(0, Math.round((new Date(iso).getTime() - Date.now()) / 60000));
+    }
+
+    function drawQrGrid(seed) {
+      const grid = document.getElementById("qrGrid");
+      grid.innerHTML = "";
+      let h = 0;
+      for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          const corner = (r < 3 && c < 3) || (r < 3 && c > 5) || (r > 5 && c < 3);
+          const on = corner
+            ? !((r === 1 && c === 1) || (r === 1 && c === 7) || (r === 7 && c === 1))
+            : Boolean((h >> ((r * 9 + c) % 24)) & 1);
+          const cell = document.createElement("div");
+          cell.className = "qr-cell" + (on ? " on" : "");
+          grid.appendChild(cell);
+        }
+      }
+    }
+
+    // ============ Auth Screen Logic ============
+    function switchAuthMode(mode) {
+      authMode = mode;
+      document.querySelectorAll(".auth-tab").forEach((t) => t.classList.toggle("active", t.dataset.authMode === mode));
+      document.getElementById("signupOnlyFields").style.display = mode === "signup" ? "block" : "none";
+      document.getElementById("authHeading").textContent = mode === "signup" ? "Join KhanaSanchaya" : "Welcome back";
+      document.getElementById("authSubtext").textContent = mode === "signup"
+        ? "Create an account to claim meals or share surplus food."
+        : "Log in to claim or post surplus meals near you.";
+      document.getElementById("authSubmitBtn").textContent = mode === "signup" ? "Create Account" : "Log In";
+      document.getElementById("authError").style.display = "none";
+      document.getElementById("authSuccess").style.display = "none";
+    }
+
+    document.querySelectorAll(".auth-tab").forEach((tab) => {
+      tab.addEventListener("click", () => switchAuthMode(tab.dataset.authMode));
+    });
+
+    document.querySelectorAll(".role-option").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".role-option").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedRole = btn.dataset.role;
+      });
+    });
+
+    document.getElementById("authForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById("authError");
+      const okBox = document.getElementById("authSuccess");
+      const btn = document.getElementById("authSubmitBtn");
+      errBox.style.display = "none";
+      okBox.style.display = "none";
+      btn.disabled = true;
+
+      try {
+        const email = document.getElementById("authEmail").value.trim();
+        const password = document.getElementById("authPassword").value;
+
+        if (authMode === "signup") {
+          const full_name = document.getElementById("authName").value.trim();
+          if (!full_name) throw new Error("Please enter your full name.");
+          const res = await apiFetch("/auth/signup", {
+            method: "POST",
+            body: JSON.stringify({ full_name, email, password, role: selectedRole })
+          });
+          if (res.needs_email_confirmation) {
+            okBox.textContent = res.message;
+            okBox.style.display = "block";
+            return;
+          }
+          setToken(res.token);
+          enterApp(res.user);
+        } else {
+          const res = await apiFetch("/auth/login", {
+            method: "POST",
+            body: JSON.stringify({ email, password })
+          });
+          setToken(res.token);
+          enterApp(res.user);
+        }
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.style.display = "block";
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await apiFetch("/auth/logout", { method: "POST" }).catch(() => {});
+      setToken("");
+      currentUser = null;
+      document.getElementById("appScreen").style.display = "none";
+      document.getElementById("authScreen").style.display = "grid";
+      showToast("Signed out.");
+    });
+
+    function enterApp(user) {
+      currentUser = user;
+      document.getElementById("authScreen").style.display = "none";
+      document.getElementById("appScreen").style.display = "block";
+      document.getElementById("userDisplayName").textContent = user.full_name;
+      document.getElementById("userAvatar").textContent = (user.full_name || "U")[0].toUpperCase();
+      document.getElementById("vendorName").value = user.role === "vendor" ? user.full_name : "";
+      loadListings();
+    }
+
+    // Check existing session on load
+    async function restoreSession() {
+      if (!getToken()) return;
+      try {
+        const res = await apiFetch("/auth/me");
+        enterApp(res.user);
+      } catch {
+        setToken("");
+      }
+    }
+
+    // ============ Listings & Rendering ============
+    function showSkeletons() {
+      document.getElementById("feedGrid").innerHTML =
+        `<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>`;
+    }
+
+    async function loadListings() {
+      showSkeletons();
+      try {
+        const params = new URLSearchParams();
+        if (activeFilter !== "all") params.set("filter", activeFilter);
+        const q = document.getElementById("searchInput").value.trim();
+        if (q) params.set("search", q);
+        params.set("sort", document.getElementById("sortSelect").value);
+
+        const data = await apiFetch(`/listings?${params.toString()}`);
+        listings = data.listings || [];
+        renderFeed();
+        syncMainMapMarkers();
+      } catch (err) {
+        document.getElementById("feedGrid").innerHTML =
+          `<div class="empty-state"><h3>Could not load listings</h3><p>${escapeHtml(err.message)}</p></div>`;
+      }
+    }
+
+    function renderFeed() {
+      const grid = document.getElementById("feedGrid");
+      if (!listings.length) {
+        grid.innerHTML = `<div class="empty-state"><h3>No surplus meals match right now</h3><p>Try a different filter or post a meal to share.</p></div>`;
+        return;
+      }
+
+      grid.innerHTML = listings.map((item, idx) => {
+        const mins = minutesLeft(item.expires_at);
+        const isFree = Number(item.discounted_price) === 0;
+        const isUrgent = mins > 0 && mins <= 30 && item.status === "available" && item.quantity > 0;
+        const canClaim = item.status === "available" && item.quantity > 0;
+        const isOwner = currentUser && item.vendor_id === currentUser.id;
+        const statusLabel = item.status === "picked_up" ? "Picked Up" : item.status === "claimed" ? "Claimed" : "Available";
+
+        return `
+          <article class="card ${isUrgent ? "urgent" : ""} ${item.status === "picked_up" ? "picked-up" : ""}" style="animation-delay:${Math.min(idx * 55, 330)}ms;">
+            <div class="card-top">
+              <div>
+                <div class="badge-row">
+                  ${isFree ? `<span class="badge badge-free">Free</span>` : ""}
+                  ${item.is_vegetarian ? `<span class="badge badge-veg">Veg</span>` : ""}
+                  ${isUrgent ? `<span class="badge badge-urgent">Expires in ${mins}m</span>` : ""}
+                  <span class="badge badge-status-${escapeHtml(item.status)}">${statusLabel}</span>
+                </div>
+                <h3 class="food-title">${escapeHtml(item.food_name)}</h3>
+                <div class="vendor-name">${escapeHtml(item.vendor_name)}</div>
+              </div>
+              <div class="price-box">
+                <div class="price-now ${isFree ? "free" : ""}">${isFree ? "FREE" : "Rs. " + Math.round(item.discounted_price)}</div>
+                ${Number(item.original_price) > Number(item.discounted_price) ? `<div class="price-old">Rs. ${Math.round(item.original_price)}</div>` : ""}
+              </div>
+            </div>
+            ${item.description ? `<p class="food-desc">${escapeHtml(item.description)}</p>` : ""}
+            <div class="meta-box">
+              <div>📍 <strong>${escapeHtml(item.location)}</strong></div>
+              <div>🕒 Pickup: ${escapeHtml(item.pickup_window)} (${mins}m left)</div>
+              <div>📦 Portions left: <strong>${item.quantity}</strong></div>
+            </div>
+            <div class="card-actions">
+              <div style="display:flex; gap:8px;">
+                <button class="btn btn-primary" style="flex:1;" ${canClaim ? "" : "disabled"} onclick="claimMeal('${item.id}')">
+                  ${canClaim ? "Claim Meal" : item.status === "picked_up" ? "Picked Up" : "Fully Claimed"}
+                </button>
+                <button class="btn btn-outline btn-sm" title="View on map" onclick="focusOnMap(${item.lat}, ${item.lng})">📍</button>
+              </div>
+              ${isOwner ? `
+                <div class="vendor-status-row">
+                  <span style="font-size:0.74rem; color:var(--muted); margin-right:auto; font-weight:700;">Your listing:</span>
+                  <button class="btn btn-outline btn-sm" onclick="updateStatus('${item.id}', 'available')">Available</button>
+                  <button class="btn btn-outline btn-sm" onclick="updateStatus('${item.id}', 'claimed')">Claimed</button>
+                  <button class="btn btn-outline btn-sm" onclick="updateStatus('${item.id}', 'picked_up')">Picked Up</button>
+                </div>
+              ` : ""}
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    // ============ Claim & Status Actions ============
+    window.claimMeal = async function(id) {
+      try {
+        const res = await apiFetch(`/listings/${id}/claim`, { method: "POST" });
+        document.getElementById("claimDetails").textContent =
+          `${res.food_name} from ${res.vendor_name} • Pickup ${res.pickup_window} at ${res.location}`;
+        document.getElementById("claimCode").textContent = res.pickup_code;
+        drawQrGrid(res.pickup_code);
+        openModal("claimModal");
+        await loadListings();
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+
+    window.updateStatus = async function(id, status) {
+      try {
+        await apiFetch(`/listings/${id}/status`, {
+          method: "PATCH",
+          body: JSON.stringify({ status })
+        });
+        showToast("Status updated to " + status.replace("_", " "));
+        await loadListings();
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+
+    // ============ Fully Working Interactive Maps ============
+    function makePinIcon(item) {
+      const mins = minutesLeft(item.expires_at);
+      const isUrgent = mins > 0 && mins <= 30 && item.status === "available" && item.quantity > 0;
+      const isFree = Number(item.discounted_price) === 0;
+      const cls = isUrgent ? "urgent" : isFree ? "free" : "standard";
+      const iconChar = isFree ? "🎁" : isUrgent ? "⏰" : "🍱";
+      return L.divIcon({
+        className: "",
+        html: `<div class="ks-pin ${cls}"><span>${iconChar}</span></div>`,
+        iconSize: [30, 30],
+        iconAnchor: [15, 30],
+        popupAnchor: [0, -28]
+      });
+    }
+
+    function ensureMainMap() {
+      if (!mainMap) {
+        mainMap = L.map("mainMap").setView([27.6244, 85.5378], 13);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "&copy; OpenStreetMap contributors"
+        }).addTo(mainMap);
+        markerLayer = L.layerGroup().addTo(mainMap);
+      }
+      setTimeout(() => mainMap.invalidateSize(), 120);
+    }
+
+    function syncMainMapMarkers() {
+      if (!mainMap || !markerLayer) return;
+      markerLayer.clearLayers();
+      const coords = [];
+
+      listings.forEach((item) => {
+        const lat = Number(item.lat);
+        const lng = Number(item.lng);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+        coords.push([lat, lng]);
+        const isFree = Number(item.discounted_price) === 0;
+        const canClaim = item.status === "available" && item.quantity > 0;
+
+        const popupHtml = `
+          <div style="min-width:190px; font-family:'Plus Jakarta Sans',sans-serif;">
+            <strong style="font-size:0.95rem;">${escapeHtml(item.food_name)}</strong>
+            <div style="color:#6c646f; font-size:0.8rem; margin:2px 0 6px;">${escapeHtml(item.vendor_name)} • ${escapeHtml(item.location)}</div>
+            <div style="font-weight:800; color:${isFree ? "#10b981" : "#ff5a36"}; margin-bottom:6px;">
+              ${isFree ? "FREE" : "Rs. " + Math.round(item.discounted_price)} • ${item.quantity} left
+            </div>
+            ${canClaim
+              ? `<button onclick="claimMeal('${item.id}')" style="width:100%; border:none; border-radius:9px; padding:7px 10px; background:#ff5a36; color:#fff; font-weight:700; cursor:pointer;">Claim Now</button>`
+              : `<div style="font-size:0.78rem; color:#6c646f; font-weight:700;">Unavailable</div>`
+            }
+          </div>
+        `;
+
+        L.marker([lat, lng], { icon: makePinIcon(item) })
+          .bindPopup(popupHtml)
+          .addTo(markerLayer);
+      });
+
+      if (coords.length > 0 && !window._skipAutoFit) {
+        mainMap.fitBounds(coords, { padding: [36, 36], maxZoom: 15 });
+      }
+      window._skipAutoFit = false;
+    }
+
+    function toggleMap(forceOpen) {
+      const shell = document.getElementById("mapShell");
+      const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : !shell.classList.contains("open");
+      shell.classList.toggle("open", shouldOpen);
+      document.getElementById("toggleMapBtn").textContent = shouldOpen ? "Hide Map" : "🗺️ Live Map";
+      if (shouldOpen) {
+        ensureMainMap();
+        syncMainMapMarkers();
+        shell.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+
+    window.focusOnMap = function(lat, lng) {
+      window._skipAutoFit = true;
+      toggleMap(true);
+      setTimeout(() => {
+        if (mainMap) mainMap.setView([Number(lat), Number(lng)], 16, { animate: true });
+      }, 150);
+    };
+
+    document.getElementById("toggleMapBtn").addEventListener("click", () => toggleMap());
+    document.getElementById("heroMapBtn").addEventListener("click", () => toggleMap(true));
+    document.getElementById("fitPinsBtn").addEventListener("click", () => syncMainMapMarkers());
+
+    document.getElementById("locateMeBtn").addEventListener("click", () => {
+      if (!navigator.geolocation) return showToast("Geolocation is not supported in this browser.");
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          ensureMainMap();
+          mainMap.setView([pos.coords.latitude, pos.coords.longitude], 15, { animate: true });
+          L.circleMarker([pos.coords.latitude, pos.coords.longitude], {
+            radius: 9,
+            color: "#fff",
+            weight: 3,
+            fillColor: "#2563eb",
+            fillOpacity: 0.95
+          }).addTo(markerLayer).bindPopup("You are here").openPopup();
+        },
+        () => showToast("Could not get your location. Check browser permission.")
+      );
+    });
+
+    // Picker Map inside Post Food Modal
+    function initPickerMap() {
+      const startLat = Number(document.getElementById("latInput").value) || 27.6244;
+      const startLng = Number(document.getElementById("lngInput").value) || 85.5378;
+
+      if (!pickerMap) {
+        pickerMap = L.map("pickerMap").setView([startLat, startLng], 14);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "&copy; OpenStreetMap"
+        }).addTo(pickerMap);
+
+        pickerMarker = L.marker([startLat, startLng], { draggable: true }).addTo(pickerMap);
+        const setCoords = (lat, lng) => {
+          document.getElementById("latInput").value = lat.toFixed(6);
+          document.getElementById("lngInput").value = lng.toFixed(6);
+          document.getElementById("coordPreview").textContent = `Pinned at ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+          pickerMarker.setLatLng([lat, lng]);
+        };
+
+        pickerMap.on("click", (e) => setCoords(e.latlng.lat, e.latlng.lng));
+        pickerMarker.on("dragend", () => {
+          const p = pickerMarker.getLatLng();
+          setCoords(p.lat, p.lng);
+        });
+      }
+      pickerMap.invalidateSize();
+    }
+
+    document.getElementById("pickerGpsBtn").addEventListener("click", () => {
+      if (!navigator.geolocation) return showToast("Geolocation unavailable.");
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude } = pos.coords;
+          document.getElementById("latInput").value = latitude.toFixed(6);
+          document.getElementById("lngInput").value = longitude.toFixed(6);
+          document.getElementById("coordPreview").textContent = `Pinned at ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+          if (pickerMap && pickerMarker) {
+            pickerMarker.setLatLng([latitude, longitude]);
+            pickerMap.setView([latitude, longitude], 15);
+          }
+          showToast("Location pinned from GPS!");
+        },
+        () => showToast("GPS permission denied.")
+      );
+    });
+
+    // ============ Post Form & UI Events ============
+    document.getElementById("openPostBtn").addEventListener("click", () => openModal("postModal"));
+    document.querySelectorAll("[data-close]").forEach((b) => {
+      b.addEventListener("click", () => closeModal(b.dataset.close));
+    });
+
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        document.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        activeFilter = chip.dataset.filter;
+        loadListings();
+      });
+    });
+
+    let searchTimer;
+    document.getElementById("searchInput").addEventListener("input", () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(loadListings, 260);
+    });
+    document.getElementById("sortSelect").addEventListener("change", loadListings);
+
+    document.getElementById("autoFillBtn").addEventListener("click", () => {
+      const raw = document.getElementById("quickText").value.trim();
+      if (!raw) return;
+      const num = raw.match(/\d+/);
+      const qty = num ? Number(num[0]) : 3;
+      const label = raw.replace(/\d+/, "").trim();
+      const title = label ? label.charAt(0).toUpperCase() + label.slice(1) : "Surplus Meal Box";
+      document.getElementById("foodName").value = title;
+      document.getElementById("quantity").value = qty;
+      document.getElementById("isVeg").checked = !/chicken|buff|meat|fish|pork|egg/i.test(raw);
+      document.getElementById("foodDesc").value = `Freshly prepared surplus ${title.toLowerCase()}, neatly packed for quick pickup.`;
+      showToast("Auto-filled!");
+    });
+
+    document.getElementById("postForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("publishBtn");
+      btn.disabled = true;
+      try {
+        await apiFetch("/listings", {
+          method: "POST",
+          body: JSON.stringify({
+            vendor_name: document.getElementById("vendorName").value.trim(),
+            food_name: document.getElementById("foodName").value.trim(),
+            description: document.getElementById("foodDesc").value.trim(),
+            quantity: Number(document.getElementById("quantity").value),
+            expires_in_minutes: Number(document.getElementById("expiresIn").value),
+            original_price: Number(document.getElementById("originalPrice").value || 0),
+            discounted_price: Number(document.getElementById("discountedPrice").value || 0),
+            pickup_window: document.getElementById("pickupWindow").value.trim(),
+            location: document.getElementById("locationText").value.trim(),
+            lat: Number(document.getElementById("latInput").value),
+            lng: Number(document.getElementById("lngInput").value),
+            is_vegetarian: document.getElementById("isVeg").checked
+          })
+        });
+        closeModal("postModal");
+        e.target.reset();
+        showToast("Listing published live!");
+        await loadListings();
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Boot
+    restoreSession();
+    setInterval(() => {
+      if (currentUser && listings.length) renderFeed();
+    }, 60000);
+  </script>
+</body>
+</html>
