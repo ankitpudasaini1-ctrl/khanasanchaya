@@ -1624,11 +1624,14 @@
         try {
           const { data, error } = await supabaseClient
             .from("claims")
-            .select("id, listing_id, code, status, created_at, listings(food_name, vendor_name, location, pickup_window)")
+            .select("id, listing_id, code, status, created_at")
             .eq("user_id", currentUser.id)
             .order("created_at", { ascending: false });
           if (!error && Array.isArray(data)) {
-            myClaimsList = data;
+            myClaimsList = data.map((c) => {
+              const matched = allListings.find((l) => l.id === c.listing_id) || {};
+              return { ...c, listings: matched };
+            });
             myClaimCount = data.length;
           }
         } catch {
@@ -1892,7 +1895,7 @@
         showAuthScreen();
         return;
       }
-      if (currentProfile?.role === "vendor") {
+      if (String(currentProfile?.role || "").toLowerCase() === "vendor") {
         showToast("Vendor accounts can only view and post meals. Only Community accounts can claim.");
         return;
       }
@@ -1921,7 +1924,8 @@
         await Promise.all([fetchListings(true), fetchMyClaimCount()]);
         showToast("Meal claimed! Show your pickup code.");
       } catch (err) {
-        showToast(err.message || "Could not claim meal.");
+        console.error("Claim meal error:", err);
+        showToast(err?.message || "Could not claim meal.");
         await fetchListings(true);
       } finally {
         _claimingId = null;
@@ -2462,7 +2466,7 @@
 
     // Click "Your Claims" stat card (Community) to inspect pickup codes
     document.getElementById("cardStat4")?.addEventListener("click", () => {
-      if (currentProfile?.role === "community") openMyClaimsModal();
+      if (currentUser && currentProfile?.role !== "vendor") openMyClaimsModal();
     });
 
     // Boot
