@@ -2396,19 +2396,21 @@
 
       try {
         const mins = Math.max(10, Number(document.getElementById("expiresIn").value || 45));
+        const latVal = parseFloat(document.getElementById("latInput").value);
+        const lngVal = parseFloat(document.getElementById("lngInput").value);
         const newRow = {
           vendor_id: currentUser.id,
-          vendor_name: document.getElementById("vendorName").value.trim() || currentProfile.full_name,
-          food_name: document.getElementById("foodName").value.trim(),
-          description: document.getElementById("foodDesc").value.trim(),
-          quantity: Math.max(1, Number(document.getElementById("quantity").value || 1)),
-          original_price: origPrice,
-          discounted_price: discPrice,
-          is_vegetarian: document.getElementById("isVeg").checked,
-          location: document.getElementById("locationText").value.trim(),
-          lat: Number.isFinite(parseFloat(document.getElementById("latInput").value)) ? parseFloat(document.getElementById("latInput").value) : DEFAULT_LAT,
-          lng: Number.isFinite(parseFloat(document.getElementById("lngInput").value)) ? parseFloat(document.getElementById("lngInput").value) : DEFAULT_LNG,
-          pickup_window: document.getElementById("pickupWindow").value.trim(),
+          vendor_name: document.getElementById("vendorName").value.trim() || currentProfile?.full_name || "Local Kitchen",
+          food_name: document.getElementById("foodName").value.trim() || "Surplus Meal Box",
+          description: document.getElementById("foodDesc").value.trim() || "Freshly prepared surplus meal.",
+          quantity: Math.max(1, parseInt(document.getElementById("quantity").value, 10) || 1),
+          original_price: Number.isFinite(origPrice) ? origPrice : 0,
+          discounted_price: Number.isFinite(discPrice) ? discPrice : 0,
+          is_vegetarian: Boolean(document.getElementById("isVeg").checked),
+          location: document.getElementById("locationText").value.trim() || "Kathmandu",
+          lat: Number.isFinite(latVal) ? latVal : DEFAULT_LAT,
+          lng: Number.isFinite(lngVal) ? lngVal : DEFAULT_LNG,
+          pickup_window: document.getElementById("pickupWindow").value.trim() || "Pickup soon",
           expires_at: new Date(Date.now() + mins * 60000).toISOString(),
           status: "available"
         };
