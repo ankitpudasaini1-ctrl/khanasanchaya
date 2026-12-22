@@ -882,6 +882,121 @@
       animation: fadeUp 0.25s ease both;
     }
 
+
+    /* Vendor Dashboard & Hackathon Polish */
+    .stat-card.clickable { cursor: pointer; }
+    .stat-card.clickable:hover { border-color: var(--teal); transform: translateY(-3px); }
+
+    .badge-save {
+      background: linear-gradient(135deg, #0284c7, #10b981);
+      color: #ffffff;
+    }
+
+    .vendor-dashboard {
+      display: none;
+      background: var(--surface-glass);
+      backdrop-filter: blur(14px);
+      border: 1.5px solid var(--line-strong);
+      border-radius: 22px;
+      padding: 20px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow-md);
+      animation: fadeUp 0.45s ease both;
+    }
+    .vendor-dashboard.open { display: block; }
+    .vd-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .vd-title {
+      font-family: "Outfit", sans-serif;
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .vd-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      background: var(--blue-soft);
+      padding: 4px;
+      border-radius: 12px;
+    }
+    .vd-tab {
+      border: none;
+      background: transparent;
+      padding: 7px 13px;
+      border-radius: 9px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .vd-tab.active {
+      background: var(--surface);
+      color: var(--blue-deep);
+      box-shadow: var(--shadow-sm);
+    }
+    .vd-table-wrap { overflow-x: auto; }
+    .vd-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 640px;
+      font-size: 0.86rem;
+    }
+    .vd-table th {
+      text-align: left;
+      padding: 10px 12px;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      border-bottom: 1.5px solid var(--line);
+    }
+    .vd-table td {
+      padding: 12px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: middle;
+    }
+    .vd-table tr:last-child td { border-bottom: none; }
+    .vd-table tr:hover td { background: rgba(240, 249, 255, 0.7); }
+    .vd-empty {
+      text-align: center;
+      padding: 28px 14px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .claim-list { display: grid; gap: 10px; max-height: 55vh; overflow-y: auto; }
+    .claim-row {
+      background: linear-gradient(135deg, #f0f9ff, #f0fdf4);
+      border: 1px solid var(--line-strong);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .claim-row-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 800;
+      color: var(--blue-deep);
+      font-size: 0.98rem;
+      background: #ffffff;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px dashed var(--teal);
+    }
+
     @media (max-width: 880px) {
       #authScreen { grid-template-columns: 1fr; }
       .auth-visual { display: none; }
@@ -1023,23 +1138,40 @@
         </div>
       </section>
 
-      <section class="stats-row">
-        <div class="stat-card">
-          <div class="stat-label">Available Meals</div>
+      <section class="stats-row" id="statsRow">
+        <!-- Community Stats -->
+        <div class="stat-card" id="cardStat1">
+          <div class="stat-label" id="statLabel1">Available Meals</div>
           <div id="statAvailable" class="stat-val">0</div>
         </div>
-        <div class="stat-card">
-          <div class="stat-label">Portions Left</div>
+        <div class="stat-card" id="cardStat2">
+          <div class="stat-label" id="statLabel2">Portions Left</div>
           <div id="statPortions" class="stat-val">0</div>
         </div>
-        <div class="stat-card">
-          <div class="stat-label">Free Boxes</div>
+        <div class="stat-card" id="cardStat3">
+          <div class="stat-label" id="statLabel3">Free Boxes</div>
           <div id="statFree" class="stat-val">0</div>
         </div>
-        <div class="stat-card">
-          <div class="stat-label">Your Claims</div>
+        <div class="stat-card clickable" id="cardStat4" title="Click to view details">
+          <div class="stat-label" id="statLabel4">Your Claims</div>
           <div id="statClaims" class="stat-val">0</div>
         </div>
+      </section>
+
+      <!-- Vendor Dashboard (shown automatically for Vendor accounts) -->
+      <section id="vendorDashboard" class="vendor-dashboard">
+        <div class="vd-head">
+          <div class="vd-title">🏪 Vendor Dashboard &amp; Sold Out Manager</div>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <div class="vd-tabs">
+              <button type="button" class="vd-tab active" data-vd-tab="all">All Your Meals</button>
+              <button type="button" class="vd-tab" data-vd-tab="active">Active</button>
+              <button type="button" class="vd-tab" data-vd-tab="soldout">Sold Out</button>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="vdPostBtn">+ Post Meal</button>
+          </div>
+        </div>
+        <div id="vendorDashboardBody" class="vd-table-wrap"></div>
       </section>
 
       <!-- FULL-SHOWING MAP (Visible by default!) -->
@@ -1177,6 +1309,18 @@
     </div>
   </div>
 
+
+  <!-- ==================== MY CLAIMS MODAL (Community) ==================== -->
+  <div id="myClaimsModal" class="modal-backdrop">
+    <div class="modal" style="max-width:540px;">
+      <div class="modal-header">
+        <h2 style="font-size:1.55rem; font-weight:800;">My Reserved Meals</h2>
+        <button class="close-btn" type="button" data-close="myClaimsModal">&times;</button>
+      </div>
+      <div id="myClaimsBody" class="claim-list"></div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <!-- Scripts -->
@@ -1190,6 +1334,7 @@
     // =========================================================================
     const HARDCODED_SUPABASE_URL = "https://imdvzzausrwiwfgrgngz.supabase.co";
     const HARDCODED_SUPABASE_ANON_KEY = "sb_publishable_F6b9MS8OpIusspitqy28FQ_UJzg2mD8";
+    const GEOAPIFY_API_KEY = "92ecf0251620413ca0816555b7619c2a";
 
 
 
@@ -1208,6 +1353,9 @@
     let allListings = [];
     let visibleListings = [];
     let myClaimCount = 0;
+    let myClaimsList = [];
+    let vendorClaimsMap = {};
+    let vendorTab = "all";
     let activeFilter = "all";
     let authMode = "login";
     let selectedRole = "community";
@@ -1332,7 +1480,7 @@
           .on(
             "postgres_changes",
             { event: "*", schema: "public", table: "listings" },
-            () => { fetchListings(true); }
+            () => { fetchListings(true); if (currentUser) fetchMyClaimCount(); }
           )
           .subscribe();
 
@@ -1385,18 +1533,29 @@
       const authBtn = document.getElementById("authActionBtn");
       const postBtn = document.getElementById("openPostBtn");
 
+      const vd = document.getElementById("vendorDashboard");
+      const isVendor = profile?.role === "vendor";
+
       if (profile) {
         userPill.style.display = "flex";
         document.getElementById("userDisplayName").textContent = profile.full_name;
         document.getElementById("userAvatar").textContent = (profile.full_name || "U")[0].toUpperCase();
-        postBtn.style.display = profile.role === "vendor" ? "inline-flex" : "none";
-        document.getElementById("vendorName").value = profile.role === "vendor" ? profile.full_name : "";
+        postBtn.style.display = isVendor ? "inline-flex" : "none";
+        document.getElementById("vendorName").value = isVendor ? profile.full_name : "";
         authBtn.textContent = "Sign Out";
+        if (vd) vd.classList.toggle("open", isVendor);
       } else {
         userPill.style.display = "none";
         postBtn.style.display = "none";
         authBtn.textContent = "Sign In";
+        if (vd) vd.classList.remove("open");
       }
+
+      // Role-specific stat card labels (Removes Free Boxes & Your Claims for Vendors!)
+      document.getElementById("statLabel1").textContent = isVendor ? "Your Meals" : "Available Meals";
+      document.getElementById("statLabel2").textContent = isVendor ? "Active Listings" : "Portions Left";
+      document.getElementById("statLabel3").textContent = isVendor ? "Sold Out" : "Free Boxes";
+      document.getElementById("statLabel4").textContent = isVendor ? "Total Claims Received" : "Your Claims";
     }
 
     // ==================== FETCH FROM SUPABASE ONLY ====================
@@ -1436,32 +1595,75 @@
     async function fetchMyClaimCount() {
       if (!supabaseClient || !currentUser) {
         myClaimCount = 0;
+        myClaimsList = [];
+        vendorClaimsMap = {};
         document.getElementById("statClaims").textContent = "0";
         return;
       }
-      try {
-        const { count, error } = await supabaseClient
-          .from("claims")
-          .select("*", { count: "exact", head: true })
-          .eq("user_id", currentUser.id);
-        if (!error) myClaimCount = count || 0;
-      } catch {
-        myClaimCount = 0;
+
+      if (currentProfile?.role === "vendor") {
+        // Fetch claims on this vendor's listings to power Dashboard claim counts
+        try {
+          const { data, error } = await supabaseClient
+            .from("claims")
+            .select("id, listing_id, code, status, created_at");
+          if (!error && Array.isArray(data)) {
+            vendorClaimsMap = {};
+            data.forEach((c) => {
+              vendorClaimsMap[c.listing_id] = (vendorClaimsMap[c.listing_id] || 0) + 1;
+            });
+            myClaimCount = data.length;
+          }
+        } catch {
+          vendorClaimsMap = {};
+          myClaimCount = 0;
+        }
+        applyFiltersAndRender();
+      } else {
+        // Fetch community user's reserved meals with pickup codes
+        try {
+          const { data, error } = await supabaseClient
+            .from("claims")
+            .select("id, listing_id, code, status, created_at, listings(food_name, vendor_name, location, pickup_window)")
+            .eq("user_id", currentUser.id)
+            .order("created_at", { ascending: false });
+          if (!error && Array.isArray(data)) {
+            myClaimsList = data;
+            myClaimCount = data.length;
+          }
+        } catch {
+          myClaimsList = [];
+          myClaimCount = 0;
+        }
+        document.getElementById("statClaims").textContent = String(myClaimCount);
       }
-      document.getElementById("statClaims").textContent = String(myClaimCount);
     }
 
     // ==================== FILTERING & RENDERING ====================
     function applyFiltersAndRender() {
-      const availableItems = allListings.filter((i) => i.status === "available" && Number(i.quantity) > 0);
-      document.getElementById("statAvailable").textContent = String(availableItems.length);
-      document.getElementById("statPortions").textContent = String(
-        availableItems.reduce((s, i) => s + Number(i.quantity || 0), 0)
-      );
-      document.getElementById("statFree").textContent = String(
-        availableItems.filter((i) => Number(i.discounted_price) === 0).length
-      );
-      document.getElementById("statClaims").textContent = String(myClaimCount);
+      const isVendor = currentProfile?.role === "vendor";
+      if (isVendor) {
+        const myMeals = allListings.filter((i) => i.vendor_id === currentUser?.id);
+        const myActive = myMeals.filter((i) => i.status === "available" && Number(i.quantity) > 0);
+        const mySoldOut = myMeals.filter((i) => i.status !== "available" || Number(i.quantity) <= 0);
+        const totalVendorClaims = myMeals.reduce((sum, m) => sum + (vendorClaimsMap[m.id] || 0), 0);
+
+        document.getElementById("statAvailable").textContent = String(myMeals.length);
+        document.getElementById("statPortions").textContent = String(myActive.length);
+        document.getElementById("statFree").textContent = String(mySoldOut.length);
+        document.getElementById("statClaims").textContent = String(totalVendorClaims);
+        renderVendorDashboard(myMeals);
+      } else {
+        const availableItems = allListings.filter((i) => i.status === "available" && Number(i.quantity) > 0);
+        document.getElementById("statAvailable").textContent = String(availableItems.length);
+        document.getElementById("statPortions").textContent = String(
+          availableItems.reduce((s, i) => s + Number(i.quantity || 0), 0)
+        );
+        document.getElementById("statFree").textContent = String(
+          availableItems.filter((i) => Number(i.discounted_price) === 0).length
+        );
+        document.getElementById("statClaims").textContent = String(myClaimCount);
+      }
 
       const q = document.getElementById("searchInput").value.trim().toLowerCase();
       const sort = document.getElementById("sortSelect").value;
@@ -1483,6 +1685,98 @@
 
       renderFeed();
       syncMainMapMarkers();
+    }
+
+    function renderVendorDashboard(myMeals) {
+      const body = document.getElementById("vendorDashboardBody");
+      if (!body) return;
+
+      const filtered = myMeals.filter((m) => {
+        const isSoldOut = m.status !== "available" || Number(m.quantity) <= 0;
+        if (vendorTab === "active") return !isSoldOut;
+        if (vendorTab === "soldout") return isSoldOut;
+        return true;
+      });
+
+      if (!filtered.length) {
+        const msg = vendorTab === "soldout"
+          ? "No sold out meals yet."
+          : vendorTab === "active"
+            ? "No active meals right now."
+            : "You haven't posted any meals yet. Click + Post Meal to publish your first surplus box!";
+        body.innerHTML = `<div class="vd-empty">${msg}</div>`;
+        return;
+      }
+
+      body.innerHTML = `
+        <table class="vd-table">
+          <thead>
+            <tr>
+              <th>Food Item</th>
+              <th>Price</th>
+              <th>Qty Left</th>
+              <th>Claims</th>
+              <th>Status</th>
+              <th>Location</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filtered.map((item) => {
+              const isFree = Number(item.discounted_price) === 0;
+              const isSoldOut = item.status !== "available" || Number(item.quantity) <= 0;
+              const claimsCount = vendorClaimsMap[item.id] || 0;
+              const badgeCls = isSoldOut ? "badge-status-picked_up" : "badge-status-available";
+              const badgeText = item.status === "picked_up" ? "Picked Up" : isSoldOut ? "Sold Out" : "Active";
+              return `
+                <tr>
+                  <td>
+                    <strong style="color:var(--ink);">${escapeHtml(item.food_name)}</strong>
+                    <div style="font-size:0.75rem;color:var(--muted);">🕒 ${escapeHtml(item.pickup_window)}</div>
+                  </td>
+                  <td><strong style="color:${isFree ? "var(--green)" : "var(--blue-deep)"};">${isFree ? "FREE" : "Rs. " + Math.round(item.discounted_price)}</strong></td>
+                  <td><strong>${Number(item.quantity)}</strong></td>
+                  <td><span class="badge badge-status-available">${claimsCount}</span></td>
+                  <td><span class="badge ${badgeCls}">${badgeText}</span></td>
+                  <td style="font-size:0.8rem;color:var(--muted);">📍 ${escapeHtml(item.location)}</td>
+                  <td>
+                    <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                      <button class="btn btn-outline btn-sm" type="button" data-vd-action="status" data-id="${escapeHtml(item.id)}" data-status="available">Restock</button>
+                      <button class="btn btn-outline btn-sm" type="button" data-vd-action="status" data-id="${escapeHtml(item.id)}" data-status="picked_up">Sold Out</button>
+                      <button class="btn btn-danger-soft btn-sm" type="button" data-vd-action="delete" data-id="${escapeHtml(item.id)}">Delete</button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function openMyClaimsModal() {
+      if (currentProfile?.role === "vendor") return;
+      const body = document.getElementById("myClaimsBody");
+      if (!myClaimsList.length) {
+        body.innerHTML = `<div class="vd-empty">You haven't claimed any meals yet. Claim a live meal to get your pickup verification code!</div>`;
+      } else {
+        body.innerHTML = myClaimsList.map((c) => {
+          const l = c.listings || {};
+          return `
+            <div class="claim-row">
+              <div>
+                <strong style="color:var(--ink);font-size:0.95rem;">${escapeHtml(l.food_name || "Reserved Meal")}</strong>
+                <div style="font-size:0.78rem;color:var(--muted);margin-top:2px;">
+                  ${escapeHtml(l.vendor_name || "Kitchen")} • 📍 ${escapeHtml(l.location || "")}
+                </div>
+                <div style="font-size:0.75rem;color:var(--teal);font-weight:600;">🕒 ${escapeHtml(l.pickup_window || "")}</div>
+              </div>
+              <div class="claim-row-code">${escapeHtml(c.code)}</div>
+            </div>
+          `;
+        }).join("");
+      }
+      openModal("myClaimsModal");
     }
 
     function renderFeed() {
@@ -1538,6 +1832,7 @@
               <div>
                 <div class="badge-row">
                   ${isFree ? `<span class="badge badge-free">Free</span>` : ""}
+                  ${!isFree && Number(item.original_price) > Number(item.discounted_price) ? `<span class="badge badge-save">${Math.round((1 - Number(item.discounted_price) / Number(item.original_price)) * 100)}% OFF</span>` : ""}
                   ${item.is_vegetarian ? `<span class="badge badge-veg">Veg</span>` : ""}
                   ${isUrgent ? `<span class="badge badge-urgent">${mins}m left</span>` : ""}
                   <span class="badge badge-status-${escapeHtml(item.status)}">${statusLabel}</span>
@@ -1558,9 +1853,10 @@
             </div>
             <div class="card-actions">
               <div style="display:flex; gap:8px;">
-                <button class="btn btn-primary" type="button" style="flex:1;" ${canClaim ? "" : "disabled"} data-action="claim" data-id="${escapeHtml(item.id)}">
-                  ${canClaim ? "Claim Meal" : item.status === "picked_up" ? "Picked Up" : "Claimed"}
-                </button>
+                ${currentProfile?.role === "vendor"
+                  ? `<button class="btn btn-outline" type="button" style="flex:1;" disabled>${canClaim ? "Available (Vendor View)" : item.status === "picked_up" ? "Picked Up" : "Claimed"}</button>`
+                  : `<button class="btn btn-primary" type="button" style="flex:1;" ${canClaim ? "" : "disabled"} data-action="claim" data-id="${escapeHtml(item.id)}">${canClaim ? "Claim Meal" : item.status === "picked_up" ? "Picked Up" : "Claimed"}</button>`
+                }
                 <button class="btn btn-outline btn-sm" type="button" title="Focus on map" data-action="focus-map" data-lat="${lat}" data-lng="${lng}">📍</button>
               </div>
               ${isOwner ? `
@@ -1588,13 +1884,20 @@
       if (action === "delete") deleteListing(btn.dataset.id);
     });
 
+    let _claimingId = null;
     async function claimMeal(id) {
       if (!supabaseClient) return showToast("Service temporarily unavailable. Please refresh.");
       if (!currentUser) {
-        showToast("Please sign in to claim a meal.");
+        showToast("Please sign in with a Community account to claim a meal.");
         showAuthScreen();
         return;
       }
+      if (currentProfile?.role === "vendor") {
+        showToast("Vendor accounts can only view and post meals. Only Community accounts can claim.");
+        return;
+      }
+      if (_claimingId === id) return;
+      _claimingId = id;
 
       try {
         const { data, error } = await supabaseClient.rpc("claim_listing", { p_listing_id: id });
@@ -1606,10 +1909,22 @@
         drawQrGrid(data.code);
         openModal("claimModal");
 
+        // Update local state immediately so UI never flashes stale claim button
+        const idx = allListings.findIndex((i) => i.id === id);
+        if (idx !== -1) {
+          allListings[idx].quantity = Number(data.remaining_quantity ?? Math.max(0, Number(allListings[idx].quantity) - 1));
+          if (allListings[idx].quantity <= 0) allListings[idx].status = "claimed";
+        }
+        myClaimCount += 1;
+        applyFiltersAndRender();
+
         await Promise.all([fetchListings(true), fetchMyClaimCount()]);
-        showToast("Meal claimed! Show the pickup code.");
+        showToast("Meal claimed! Show your pickup code.");
       } catch (err) {
         showToast(err.message || "Could not claim meal.");
+        await fetchListings(true);
+      } finally {
+        _claimingId = null;
       }
     }
 
@@ -1649,12 +1964,14 @@
 
     // ==================== LEAFLET MAPS (FIXED FULL RENDERING) ====================
     function createBrightTileLayer() {
-      // Crisp light CartoDB Voyager tiles (white/blue/green friendly), fallback handled smoothly
-      const layer = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-        subdomains: "abcd",
-        maxZoom: 19,
-        attribution: "&copy; OpenStreetMap &copy; CARTO"
-      });
+      // Crisp Geoapify OSM Bright tiles (matches white/blue/green theme) with OSM fallback
+      const layer = L.tileLayer(
+        `https://maps.geoapify.com/v1/tile/osm-bright/{z}/{x}/{y}.png?apiKey=${GEOAPIFY_API_KEY}`,
+        {
+          maxZoom: 20,
+          attribution: "Powered by <a href=\"https://www.geoapify.com/\" target=\"_blank\">Geoapify</a> | &copy; <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\">OpenStreetMap</a>"
+        }
+      );
       layer.on("tileerror", () => {
         if (!layer._fallbackApplied) {
           layer._fallbackApplied = true;
@@ -1662,6 +1979,26 @@
         }
       });
       return layer;
+    }
+
+    async function reverseGeocodeFill(lat, lng) {
+      if (!GEOAPIFY_API_KEY) return;
+      try {
+        const res = await fetch(
+          `https://api.geoapify.com/v1/geocode/reverse?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&apiKey=${GEOAPIFY_API_KEY}`
+        );
+        if (!res.ok) return;
+        const data = await res.json();
+        const props = data?.features?.[0]?.properties;
+        const label = props?.suburb || props?.neighbourhood || props?.district || props?.formatted;
+        const locInput = document.getElementById("locationText");
+        if (label && locInput) {
+          const city = props?.city || props?.county || "";
+          locInput.value = city && !label.includes(city) ? `${label}, ${city}` : label;
+        }
+      } catch (e) {
+        console.warn("Reverse geocode skipped:", e);
+      }
     }
 
     function makePinIcon(item) {
@@ -1677,6 +2014,31 @@
         iconAnchor: [17, 34],
         popupAnchor: [0, -30]
       });
+    }
+
+    async function saveUserLocation(lat, lng) {
+      let locationText = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      try {
+        const res = await fetch(
+          `https://api.geoapify.com/v1/geocode/reverse?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&apiKey=${GEOAPIFY_API_KEY}`
+        );
+        if (res.ok) {
+          const data = await res.json();
+          const props = data?.features?.[0]?.properties;
+          const label = props?.suburb || props?.neighbourhood || props?.district || props?.formatted;
+          const city = props?.city || props?.county || "";
+          if (label) locationText = city && !label.includes(city) ? `${label}, ${city}` : label;
+        }
+      } catch {}
+      try {
+        await supabaseClient
+          .from("profiles")
+          .update({ location_text: locationText, lat, lng })
+          .eq("id", currentUser.id);
+        showToast(`Location saved: ${locationText}`);
+      } catch {
+        showToast("Centered on your location.");
+      }
     }
 
     function ensureMainMap() {
@@ -1730,12 +2092,17 @@
             ${isFree ? "FREE" : "Rs. " + Math.round(item.discounted_price)} • ${Number(item.quantity)} left
           </div>
         `;
-        if (canClaim) {
+        if (canClaim && currentProfile?.role !== "vendor") {
           const btn = document.createElement("button");
           btn.textContent = "Claim Now";
           btn.style.cssText = "width:100%;border:none;border-radius:10px;padding:7px 10px;background:linear-gradient(135deg,#0284c7,#10b981);color:#fff;font-weight:700;cursor:pointer;";
           btn.addEventListener("click", () => claimMeal(item.id));
           box.appendChild(btn);
+        } else if (canClaim && currentProfile?.role === "vendor") {
+          const note = document.createElement("div");
+          note.textContent = "Vendor view only";
+          note.style.cssText = "font-size:0.75rem;color:#4b657d;font-weight:700;padding-top:4px;";
+          box.appendChild(note);
         }
         L.marker([lat, lng], { icon: makePinIcon(item) }).bindPopup(box).addTo(markerLayer);
       });
@@ -1777,7 +2144,11 @@
             fillColor: "#0284c7",
             fillOpacity: 1
           }).addTo(markerLayer).bindPopup("<strong>You are here</strong>").openPopup();
-          showToast("Centered on your location.");
+          if (supabaseClient && currentUser) {
+            saveUserLocation(latitude, longitude);
+          } else {
+            showToast("Centered on your location.");
+          }
         },
         () => showToast("Location permission denied.")
       );
@@ -1798,6 +2169,7 @@
           document.getElementById("lngInput").value = ln.toFixed(6);
           document.getElementById("coordPreview").textContent = `Pinned at ${la.toFixed(5)}, ${ln.toFixed(5)}`;
           pickerMarker.setLatLng([la, ln]);
+          reverseGeocodeFill(la, ln);
         };
         pickerMap.on("click", (e) => setCoords(e.latlng.lat, e.latlng.lng));
         pickerMarker.on("dragend", () => {
@@ -2002,6 +2374,7 @@
             pickerMarker.setLatLng([latitude, longitude]);
             pickerMap.setView([latitude, longitude], 15);
           }
+          reverseGeocodeFill(latitude, longitude);
           showToast("GPS pinned!");
         },
         () => showToast("GPS permission denied.")
@@ -2033,8 +2406,8 @@
           discounted_price: discPrice,
           is_vegetarian: document.getElementById("isVeg").checked,
           location: document.getElementById("locationText").value.trim(),
-          lat: Number(document.getElementById("latInput").value) || DEFAULT_LAT,
-          lng: Number(document.getElementById("lngInput").value) || DEFAULT_LNG,
+          lat: Number.isFinite(parseFloat(document.getElementById("latInput").value)) ? parseFloat(document.getElementById("latInput").value) : DEFAULT_LAT,
+          lng: Number.isFinite(parseFloat(document.getElementById("lngInput").value)) ? parseFloat(document.getElementById("lngInput").value) : DEFAULT_LNG,
           pickup_window: document.getElementById("pickupWindow").value.trim(),
           expires_at: new Date(Date.now() + mins * 60000).toISOString(),
           status: "available"
@@ -2061,6 +2434,33 @@
       } finally {
         publishBtn.disabled = false;
       }
+    });
+
+
+    // Vendor Dashboard tabs & actions
+    document.querySelectorAll(".vd-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".vd-tab").forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+        vendorTab = tab.dataset.vdTab;
+        applyFiltersAndRender();
+      });
+    });
+
+    document.getElementById("vdPostBtn")?.addEventListener("click", () => {
+      if (currentProfile?.role === "vendor") openModal("postModal");
+    });
+
+    document.getElementById("vendorDashboardBody")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-vd-action]");
+      if (!btn) return;
+      if (btn.dataset.vdAction === "status") updateStatus(btn.dataset.id, btn.dataset.status);
+      if (btn.dataset.vdAction === "delete") deleteListing(btn.dataset.id);
+    });
+
+    // Click "Your Claims" stat card (Community) to inspect pickup codes
+    document.getElementById("cardStat4")?.addEventListener("click", () => {
+      if (currentProfile?.role === "community") openMyClaimsModal();
     });
 
     // Boot
